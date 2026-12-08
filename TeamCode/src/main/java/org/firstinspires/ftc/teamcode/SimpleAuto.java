@@ -25,6 +25,7 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import static com.pedropathing.ivy.pedro.PedroCommands.hold;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -47,7 +48,7 @@ public class SimpleAuto extends OpMode {
     // Poses!
     private final Pose startPose = p.of(58.75, 8.5, 90);
     private final Pose shootPose = p.of(58.75, 12, 70);
-    private final Pose controlPose = p.of(15, 15, 90);
+    private final Pose controlPose = p.of(15, 15, 180);
     private final Pose gardenPose = p.of(10, 9.5, 270);
     private final Pose endPose = p.of(10, 95, 90);
 
@@ -76,7 +77,7 @@ public class SimpleAuto extends OpMode {
         startToScore = Paths.line(startPose, shootPose).linear(startPose, shootPose);
         gardenToScore = Paths.line(gardenPose, shootPose).linear(gardenPose, shootPose);
         gardenToPark = Paths.line(gardenPose, endPose).linear(gardenPose, endPose);
-        scoreToGarden = Paths.through(shootPose, controlPose, gardenPose).tangent();
+        scoreToGarden = Paths.line(shootPose, gardenPose).linear(shootPose, gardenPose);
         parkToGarden = Paths.line(endPose, gardenPose).linear(endPose, gardenPose);
 
         joinedTelemetry = new JoinedTelemetry(PanelsTelemetry.INSTANCE.getFtcTelemetry(), telemetry);
@@ -93,9 +94,9 @@ public class SimpleAuto extends OpMode {
 //        follower.update();
 //        follower.follow(startToScore);
 //        follower.follow(scoreToGarden);
-        schedule(sequential(follow(follower, startToPark),
+        schedule(sequential(follow(follower, startToScore),
                 waitMs(3000),
-                follow(follower, parkToGarden),
+                follow(follower, scoreToGarden),
                 waitMs(2000)));
     }
 
