@@ -48,7 +48,7 @@ public class SimpleAuto extends OpMode {
     private final Pose startPose = p.of(58.75, 8.5, 90);
     private final Pose shootPose = p.of(58.75, 12, 70);
     private final Pose controlPose = p.of(15, 15, 90);
-    private final Pose gardenPose = p.of(10, 9.5, 115);
+    private final Pose gardenPose = p.of(10, 9.5, 270);
     private final Pose endPose = p.of(10, 95, 90);
 
     // Paths!
@@ -57,6 +57,7 @@ public class SimpleAuto extends OpMode {
     private Path gardenToScore;
     private Path gardenToPark;
     private Path scoreToGarden;
+    private Path parkToGarden;
 
     public void updatePos() {
         robotHeading = Math.toDegrees(follower.localizer.pose().heading());
@@ -75,7 +76,8 @@ public class SimpleAuto extends OpMode {
         startToScore = Paths.line(startPose, shootPose).linear(startPose, shootPose);
         gardenToScore = Paths.line(gardenPose, shootPose).linear(gardenPose, shootPose);
         gardenToPark = Paths.line(gardenPose, endPose).linear(gardenPose, endPose);
-        scoreToGarden = Paths.line(shootPose, gardenPose).linear(shootPose, gardenPose);
+        scoreToGarden = Paths.through(shootPose, controlPose, gardenPose).tangent();
+        parkToGarden = Paths.line(endPose, gardenPose).linear(endPose, gardenPose);
 
         joinedTelemetry = new JoinedTelemetry(PanelsTelemetry.INSTANCE.getFtcTelemetry(), telemetry);
 
@@ -91,9 +93,9 @@ public class SimpleAuto extends OpMode {
 //        follower.update();
 //        follower.follow(startToScore);
 //        follower.follow(scoreToGarden);
-        schedule(sequential(follow(follower, startToScore),
-                waitMs(5000),
-                follow(follower, scoreToGarden),
+        schedule(sequential(follow(follower, startToPark),
+                waitMs(3000),
+                follow(follower, parkToGarden),
                 waitMs(2000)));
     }
 
