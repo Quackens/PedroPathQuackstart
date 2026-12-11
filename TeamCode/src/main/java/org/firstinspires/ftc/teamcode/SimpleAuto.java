@@ -23,6 +23,7 @@ import static com.pedropathing.follower.Follower.Mode.FOLLOW;
 import static com.pedropathing.follower.Follower.Mode.IDLE;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import static com.pedropathing.ivy.pedro.PedroCommands.hold;
@@ -44,6 +45,7 @@ public class SimpleAuto extends OpMode {
     public static double xPos;
     public static double yPos;
     public static double robotHeading;
+    long time = System.currentTimeMillis();
 
     // Poses!
     private final Pose startPose = p.of(58.75, 8.5, 90);
@@ -66,13 +68,37 @@ public class SimpleAuto extends OpMode {
         yPos = follower.localizer.pose().y();
     }
 
+    public Command spinTurret(long duration) {
+        return Command.build()
+                .setStart(() -> turret.setVelocity(200))
+                .setDone(() -> System.currentTimeMillis() - turret.velocitySetAt >= duration)
+                .requiring(turret, duration);
+    }
+
+    public Command spinIntake(long duration) {
+        return Command.build()
+                .setStart(() -> turret.intakeStartedAt = System.currentTimeMillis())
+                .setExecute(() -> turret.enableIntake())
+                .setDone(() -> System.currentTimeMillis() - turret.intakeStartedAt >= duration)
+                .requiring(turret, duration);
+    }
+
+    public Command fire(long duration) {
+        return Command.build()
+                .setStart(() -> turret.kickStartedAt = System.currentTimeMillis())
+                .setExecute(() -> turret.enableKick())
+                .setDone(() -> System.currentTimeMillis() - turret.kickStartedAt >= duration)
+                .requiring(turret, duration);
+    }
+
     @Override
     public void init() {
 //        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 //        intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 //        intakeCtl = (DcMotorControllerEx)intakeMotor.getController();
 //
-//        turret = new Turret(hardwareMap);
+        turret = new Turret(hardwareMap);
+
         startToPark = Paths.curve(startPose, shootPose, controlPose, endPose).tangent();
         startToScore = Paths.line(startPose, shootPose).linear(startPose, shootPose);
         gardenToScore = Paths.line(gardenPose, shootPose).linear(gardenPose, shootPose);
@@ -94,10 +120,16 @@ public class SimpleAuto extends OpMode {
 //        follower.update();
 //        follower.follow(startToScore);
 //        follower.follow(scoreToGarden);
-        schedule(sequential(follow(follower, startToScore),
-                waitMs(3000),
-                follow(follower, scoreToGarden),
-                waitMs(2000)));
+        schedule(parallel(
+            spinTurret(3000),
+            sequential(
+                follow(follower, startToScore),
+                fire(1000)
+            ),
+            follow(follower, scoreToGarden),
+            spinIntake(5000)
+            )
+        );
     }
 
     @Override

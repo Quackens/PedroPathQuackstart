@@ -28,6 +28,9 @@ public class Turret {
     public double error = 0.0;
 
     public double slidePause = 0.5;
+    public long velocitySetAt;
+    public long intakeStartedAt;
+    public long kickStartedAt;
 
     public Servo headingServo;
 
@@ -78,6 +81,7 @@ public class Turret {
     public void setVelocity(double v) {
         changed = true;
         velocity = v;
+        velocitySetAt = System.currentTimeMillis();
     }
 
     public void enable() {
