@@ -28,6 +28,11 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import static com.pedropathing.ivy.pedro.PedroCommands.hold;
 
+import android.util.SparseArray;
+
+import org.firstinspires.ftc.teamcode.Prism.Color;
+import org.firstinspires.ftc.teamcode.Prism.GoBildaPrismDriver;
+import org.firstinspires.ftc.teamcode.Prism.PrismAnimations;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name="Use this Drive Coach. Please! Otherwise it's not my fault, it's yours.", preselectTeleOp = "Drive")
@@ -46,12 +51,13 @@ public class SimpleAuto extends OpMode {
     public static double yPos;
     public static double robotHeading;
     long time = System.currentTimeMillis();
+    GoBildaPrismDriver prism;
 
     // Poses!
     private final Pose startPose = p.of(58.75, 8.5, 90);
-    private final Pose shootPose = p.of(58.75, 12, 70);
+    private final Pose shootPose = p.of(58.75, 12, 90);
     private final Pose controlPose = p.of(15, 15, 180);
-    private final Pose gardenPose = p.of(10, 9.5, 270);
+    private final Pose gardenPose = p.of(11, 11, 270);
     private final Pose endPose = p.of(10, 95, 90);
 
     // Paths!
@@ -62,6 +68,8 @@ public class SimpleAuto extends OpMode {
     private Path scoreToGarden;
     private Path parkToGarden;
 
+    PrismAnimations.Solid solid;
+
     public void updatePos() {
         robotHeading = Math.toDegrees(follower.localizer.pose().heading());
         xPos = follower.localizer.pose().x();
@@ -70,7 +78,7 @@ public class SimpleAuto extends OpMode {
 
     public Command spinTurret(long duration) {
         return Command.build()
-                .setStart(() -> turret.setVelocity(200))
+                .setStart(() -> turret.setVelocity(270))
                 .setDone(() -> System.currentTimeMillis() - turret.velocitySetAt >= duration)
                 .requiring(turret, duration);
     }
@@ -96,6 +104,13 @@ public class SimpleAuto extends OpMode {
 //        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 //        intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 //        intakeCtl = (DcMotorControllerEx)intakeMotor.getController();
+
+        if (gamepad1.b){
+            solid = new PrismAnimations.Solid(Color.RED);
+        }
+        else {
+            solid = new PrismAnimations.Solid(Color.BLUE);
+        }
 //
         turret = new Turret(hardwareMap);
 
@@ -120,16 +135,32 @@ public class SimpleAuto extends OpMode {
 //        follower.update();
 //        follower.follow(startToScore);
 //        follower.follow(scoreToGarden);
+//        schedule(sequential(
+//                        parallel(
+//                                spinTurret(3000),
+//                                sequential(
+//                                        follow(follower, startToScore),
+//                                        fire(2000),
+//                                        parallel(
+//                                                follow(follower, scoreToGarden),
+//                                                spinIntake(5000)
+//                                        )
+//                                )
+//                        )
+//                )
+//        );
         schedule(parallel(
-            spinTurret(3000),
-            sequential(
-                follow(follower, startToScore),
-                fire(1000)
-            ),
-            follow(follower, scoreToGarden),
-            spinIntake(5000)
-            )
-        );
+                spinTurret(1000),
+                follow(follower, startToScore)
+        ));
+        schedule(parallel(
+                spinTurret(3000),
+                fire(3000)
+        ));
+        schedule(parallel(
+                follow(follower, scoreToGarden),
+                spinIntake(5000)
+        ));
     }
 
     @Override
@@ -139,6 +170,7 @@ public class SimpleAuto extends OpMode {
         joinedTelemetry.addData("Heading", Math.toDegrees(follower.localizer.pose().heading()));
         joinedTelemetry.addData("Follow state", follower.mode());
 
+        turret.update();
         joinedTelemetry.update();
         follower.update();
         Scheduler.execute();
