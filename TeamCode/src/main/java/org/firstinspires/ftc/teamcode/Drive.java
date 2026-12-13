@@ -63,7 +63,6 @@ public class Drive extends OpMode {
     public double distanceToHive;
     private final PoseFactory p = PoseFactory.degrees();
     public Turret turret;
-    public double velocity = 200;
     private DcMotorEx intakeMotor;
     private double intakePower = 1.0;
     private DcMotorControllerEx intakeCtl;
@@ -99,8 +98,11 @@ public class Drive extends OpMode {
         if (gamepad1.b){
             solid = new PrismAnimations.Solid(Color.RED);
         }
-        else {
+        else if (gamepad1.x){
             solid = new PrismAnimations.Solid(Color.BLUE);
+        }
+        else {
+            solid = new PrismAnimations.Solid(SimpleAuto.allianceColor);
         }
         solid.setBrightness(50);
         solid.setStartIndex(0);
@@ -173,22 +175,28 @@ public class Drive extends OpMode {
 
         if (gamepad1.aWasPressed() || gamepad2.aWasPressed()){
             // Align turret with robot "RESET"
-            turret.targetHeading = Math.toDegrees(follower.localizer.pose().heading()) + 90;
+//            turret.targetHeading = Math.toDegrees(follower.localizer.pose().heading());
         }
 
-        turret.targetHeading += gamepad2.right_stick_x * 4.0;
-        turret.targetHeading = AngleUnit.normalizeDegrees(turret.targetHeading);
+        //turret.targetHeading += gamepad2.right_stick_x * 4.0;
+        //turret.targetHeading = AngleUnit.normalizeDegrees(turret.targetHeading);
+        turret.servoPos += gamepad2.right_stick_x * 0.1;
+        if (Math.abs(gamepad2.right_stick_y) >= 0.5) {
+            turret.servoPos = 0.5;
+        }
 
         if (gamepad2.dpadUpWasPressed()) {
-            velocity += 2.0;
-            turret.setVelocity(velocity);
+            turret.velocity += 5.0;
+            //turret.setVelocity(velocity);
         }
         else if (gamepad2.dpadDownWasPressed()) {
-            velocity -= 2.0;
-            turret.setVelocity(velocity);
+            turret.velocity -= 5.0;
+            //turret.setVelocity(velocity);
         }
 
-
+        if (gamepad2.dpadLeftWasPressed()) {
+            turret.setNectar();
+        }
 
         if (follower.mode() == FOLLOW) {
             //redLED.on();
@@ -251,7 +259,7 @@ public class Drive extends OpMode {
         joinedTelemetry.addData("y", follower.localizer.pose().y());
         joinedTelemetry.addData("Heading", Math.toDegrees(follower.localizer.pose().heading()));
         joinedTelemetry.addData("Drive Mode", driveMode);
-        joinedTelemetry.addData("Velocity", velocity);
+        joinedTelemetry.addData("Velocity", turret.velocity);
         joinedTelemetry.addData("Distance To Hive", distanceToHive);
         turret.update();
         turret.debug(telemetry);

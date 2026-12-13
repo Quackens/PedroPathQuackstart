@@ -42,7 +42,7 @@ public class SimpleAuto extends OpMode {
     private CustomIMU imu;
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
-    public Turret turret;
+    public AutoTurret turret;
     public double velocity = 200;
     private DcMotorEx intakeMotor;
     private double intakePower = 1.0;
@@ -50,15 +50,17 @@ public class SimpleAuto extends OpMode {
     public static double xPos;
     public static double yPos;
     public static double robotHeading;
+    public static Color allianceColor = Color.BLUE;
     long time = System.currentTimeMillis();
     GoBildaPrismDriver prism;
 
     // Poses!
-    private final Pose startPose = p.of(58.75, 8.5, 90);
+    private final Pose startPose = p.of(58.75, 9, 90);
     private final Pose shootPose = p.of(58.75, 12, 90);
-    private final Pose controlPose = p.of(15, 15, 180);
+    private final Pose controlPose = p.of(20, 20, 180);
     private final Pose gardenPose = p.of(11, 11, 270);
-    private final Pose endPose = p.of(10, 95, 90);
+    private final Pose endPose = p.of(12, 95, 90);
+    private final Pose wallPose = p.of(9, 12, 0);
 
     // Paths!
     private Path startToPark;
@@ -67,6 +69,8 @@ public class SimpleAuto extends OpMode {
     private Path gardenToPark;
     private Path scoreToGarden;
     private Path parkToGarden;
+    private Path wallToPark;
+    private Path scoreToPark;
 
     PrismAnimations.Solid solid;
 
@@ -78,8 +82,11 @@ public class SimpleAuto extends OpMode {
 
     public Command spinTurret(long duration) {
         return Command.build()
-                .setStart(() -> turret.setVelocity(270))
+                .setStart(() -> turret.enableTurret())
                 .setDone(() -> System.currentTimeMillis() - turret.velocitySetAt >= duration)
+                .setEnd((endCondition) -> {
+                    turret.disableTurret();
+                })
                 .requiring(turret, duration);
     }
 
@@ -99,20 +106,31 @@ public class SimpleAuto extends OpMode {
                 .requiring(turret, duration);
     }
 
+    Command fireTurret;
+
     @Override
     public void init() {
-//        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
-//        intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-//        intakeCtl = (DcMotorControllerEx)intakeMotor.getController();
+        prism = hardwareMap.get(GoBildaPrismDriver.class,"prism");
+        prism.clearAllAnimations();
 
         if (gamepad1.b){
             solid = new PrismAnimations.Solid(Color.RED);
+            allianceColor = Color.RED;
+        }
+        else if (gamepad1.x){
+            solid = new PrismAnimations.Solid(Color.BLUE);
+            allianceColor = Color.BLUE;
         }
         else {
-            solid = new PrismAnimations.Solid(Color.BLUE);
+            solid = new PrismAnimations.Solid(Color.WHITE);
+            allianceColor = Color.WHITE;
         }
+        solid.setBrightness(50);
+        solid.setStartIndex(0);
+        solid.setStopIndex(23);
+        prism.insertAndUpdateAnimation(GoBildaPrismDriver.LayerHeight.LAYER_0, solid);
 //
-        turret = new Turret(hardwareMap);
+        turret = new AutoTurret(hardwareMap);
 
         startToPark = Paths.curve(startPose, shootPose, controlPose, endPose).tangent();
         startToScore = Paths.line(startPose, shootPose).linear(startPose, shootPose);
@@ -120,12 +138,21 @@ public class SimpleAuto extends OpMode {
         gardenToPark = Paths.line(gardenPose, endPose).linear(gardenPose, endPose);
         scoreToGarden = Paths.line(shootPose, gardenPose).linear(shootPose, gardenPose);
         parkToGarden = Paths.line(endPose, gardenPose).linear(endPose, gardenPose);
+        wallToPark = Paths.through(wallPose, controlPose, endPose).tangent();
+        scoreToPark = Paths.curve(shootPose, controlPose, endPose).tangent();
 
         joinedTelemetry = new JoinedTelemetry(PanelsTelemetry.INSTANCE.getFtcTelemetry(), telemetry);
 
         Scheduler.reset();
 
         follower = Constants.create(hardwareMap);
+        follower.update();
+
+        fireTurret = sequential(
+                follow(follower, startToScore).with(spinTurret(3000)),
+                spinTurret(8000).with(fire(8000)).with(spinIntake(8000)),
+                follow(follower, scoreToPark)
+        );
         follower.setPose(startPose);
         follower.update();
     }
@@ -149,18 +176,22 @@ public class SimpleAuto extends OpMode {
 //                        )
 //                )
 //        );
-        schedule(parallel(
-                spinTurret(1000),
-                follow(follower, startToScore)
+//        schedule(sequential(
+//                spinTurret(1000),
+//                follow(follower, startToScore)
+//        ));
+//        schedule(sequential(
+//                spinTurret(3000),
+//                fire(3000)
+//        ));
+//        schedule(sequential(
+//                follow(follower, scoreToGarden),
+//                spinIntake(5000)
+//        ));
+        schedule(sequential(
+                fireTurret
         ));
-        schedule(parallel(
-                spinTurret(3000),
-                fire(3000)
-        ));
-        schedule(parallel(
-                follow(follower, scoreToGarden),
-                spinIntake(5000)
-        ));
+        follower.update();
     }
 
     @Override

@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode;
 
+import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.gamepad1;
+
 import com.qualcomm.hardware.rev.Rev9AxisImu;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorControllerEx;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -23,8 +26,8 @@ public class Turret {
     public DcMotorEx lsM;
     public double yaw = 0.0;
     public double servoPos = 0.5;
-    private double velocity = 150.0;
-    public double targetHeading = 90.0;
+    public double velocity = 265.0;
+    public double targetHeading = 0.0;
     public double error = 0.0;
 
     public double slidePause = 0.5;
@@ -34,10 +37,10 @@ public class Turret {
 
     public Servo headingServo;
 
-    public Servo slideServo;
+    public CRServo slideServo;
 
     public Drive driveVariables;
-    public DcMotor kicker;
+    public DcMotorEx kicker;
     public DcMotorEx intake;
 
     private boolean kick = false;
@@ -52,30 +55,33 @@ public class Turret {
     private final double NectarPose = 0.55;
     private final double PollenPose = 0.35;
 
-    private double pollenV = 250.0;
-    private double nectarV = 280.0;
+    private double pollenV = 265.0;
+    private double nectarV = -50;
 
     private final double PollenClose = 0.3 ;
-    DcMotorControllerEx hsMController;
+    DcMotorControllerEx kickerController;
     DcMotorControllerEx lsMController;
 
     public Turret(HardwareMap hardwareMap) {
 //        hsM = hardwareMap.get(DcMotorEx.class, "hsM");
         lsM = hardwareMap.get(DcMotorEx.class, "lsM");
         headingServo = hardwareMap.get(Servo.class, "turretR");
-        slideServo = hardwareMap.get(Servo.class, "slide");
-        kicker = hardwareMap.get(DcMotor.class, "kickM");
+        slideServo = hardwareMap.get(CRServo.class, "slide");
+        kicker = hardwareMap.get(DcMotorEx.class, "kickM");
         intake = hardwareMap.get(DcMotorEx.class, "iM");
 
 //        hsM.setDirection(DcMotorSimple.Direction.REVERSE);
 //
 //        hsMController = (DcMotorControllerEx)hsM.getController();
         lsMController = (DcMotorControllerEx)lsM.getController();
+        kickerController = (DcMotorControllerEx)kicker.getController();
 
         //slideServo.setPosition(0.5);
         slidePause = (PollenClose);
 
         lsM.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        headingServo.setPosition(0.5);
+        servoPos = 0.5;
     }
 
     public void setVelocity(double v) {
@@ -127,6 +133,13 @@ public class Turret {
         if (enabled) {
 //            hsM.setVelocity(velocity / 3.0, AngleUnit.DEGREES);
             lsM.setVelocity(velocity, AngleUnit.DEGREES);
+            if ((lsM.getVelocity() / 28.0) * 60.0 > 2800) {
+                velocity -= 0.5;
+            } else if ((lsM.getVelocity() / 28.0) * 60.0 < 2500) {
+                velocity += 0.5;
+            } else {
+                velocity += 0.0;
+            }
         }
         else {
 //            hsM.setVelocity(0, AngleUnit.DEGREES);
@@ -138,17 +151,19 @@ public class Turret {
         servoPos = (1.0 / 180.0) * (error * 0.1);
          */
 
-        servoPos = (1.0 / 180.0) * AngleUnit.normalizeDegrees(targetHeading - heading);
+//        servoPos = (1.0 / 180.0) * AngleUnit.normalizeDegrees(targetHeading - heading) + 180;
+        headingServo.setPosition(servoPos);
+//        headingServo.setPosition(((servoPos * 2.0 + 1.0) / 2.0));
 
-        headingServo.setPosition((servoPos * 2.0 + 1.0) / 2.0);
-
-        slideServo.setPosition(slidePause); // Don't change unless needed
+//        slideServo.setPosition(slidePause); // Don't change unless needed
 
         if (kick){
             kicker.setPower(KickForce);
+            slideServo.setPower(1.0);
             kick = false;
         } else {
             kicker.setPower(0);
+            slideServo.setPower(0.0);
         }
 
         intake.setPower(intakeForce);
@@ -166,7 +181,7 @@ public class Turret {
 
         //telemetry.addData("Error:", error);
         telemetry.addData("Target Heading:", targetHeading);
-        telemetry.addData("Servo Pose", servoPos);
+        telemetry.addData("Servo Pos", servoPos);
         //telemetry.addData("Yaw:", yaw);
 //        telemetry.addData("hsm power", hsM.getPower());
         // telemetry.addData("hsm pct", hsMController.getMotorPower(0) * 100.0);
@@ -174,14 +189,15 @@ public class Turret {
         //telemetry.addData("hsm mode", hsMController.getMotorMode(0));
         //telemetry.addData("hsm mode", lsMController.getMotorZeroPowerBehavior(0));
 
-        telemetry.addData("lsm pct", lsMController.getMotorPower(1) * 100.0);
-        telemetry.addData("lsm mA", lsMController.getMotorCurrent(0, CurrentUnit.MILLIAMPS));
+        telemetry.addData("Turret Motor pct", lsMController.getMotorPower(1) * 100.0);
+        telemetry.addData("Turret Motor mA", lsMController.getMotorCurrent(0, CurrentUnit.MILLIAMPS));
+        telemetry.addData("Kicker mA", kickerController.getMotorCurrent(0, CurrentUnit.MILLIAMPS));
         //telemetry.addData("lsm mode", lsMController.getMotorMode(1));
         //telemetry.addData("lsm mode", lsMController.getMotorZeroPowerBehavior(1));
 
 //        telemetry.addData("hsM RPM", (hsM.getVelocity() / 28.0) * 60.0);
-        telemetry.addData("lsM RPM", (lsM.getVelocity() / 28.0) * 60.0);
-        telemetry.addData("lsM velocity", velocity);
+        telemetry.addData("Turret Motor RPM", (lsM.getVelocity() / 28.0) * 60.0);
+        telemetry.addData("Turret Motor velocity", velocity);
 
 
 
