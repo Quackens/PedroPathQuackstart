@@ -255,9 +255,9 @@ public class Drive extends OpMode {
         // telemetry.addData("intake mA", intakeCtl.getMotorCurrent(2, CurrentUnit.MILLIAMPS));
         turret.setHeading(Math.toDegrees(follower.localizer.pose().heading()));
         // double heading = turretImu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-        joinedTelemetry.addData("x", follower.localizer.pose().x());
-        joinedTelemetry.addData("y", follower.localizer.pose().y());
-        joinedTelemetry.addData("Heading", Math.toDegrees(follower.localizer.pose().heading()));
+        joinedTelemetry.addData("x", "%.3f", follower.localizer.pose().x());
+        joinedTelemetry.addData("y", "%.3f", follower.localizer.pose().y());
+        joinedTelemetry.addData("Heading", "%.3f", Math.toDegrees(follower.localizer.pose().heading()));
         joinedTelemetry.addData("Drive Mode", driveMode);
         joinedTelemetry.addData("Velocity", turret.velocity);
         joinedTelemetry.addData("Distance To Hive", distanceToHive);
