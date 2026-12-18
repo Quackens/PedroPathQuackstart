@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 public class kSTuner extends OpMode {
 
     Flywheel flywheel = new Flywheel();
-    public static double kS = 0;
+    public static double kS = 0.15;
 
     double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     int incrementIndex = 4;
@@ -29,7 +29,7 @@ public class kSTuner extends OpMode {
         if (gamepad1.dpadUpWasPressed()) { kS += currentStep; }
         if (gamepad1.dpadDownWasPressed()) { kS -= currentStep; }
 
-        flywheel.setMotorPower(kS);
+        flywheel.setTurretPower(kS);
 
         telemetry.addData("Step", "%.6f", currentStep);
         telemetry.addData("kS", "%.6f", kS);
