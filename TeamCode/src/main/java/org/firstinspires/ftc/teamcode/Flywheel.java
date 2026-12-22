@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 public class Flywheel {
     public DcMotorEx lsM;
     private double encoderCPM = 28;
-    private double gearRatio = 2;
-    private double kV = 0.0005, kS = 0.15, kP = 0.0009;
+    private double gearRatio = 1;
+    private double kV = 0.00019, kS = 0.067, kP = 0.0007;
     public void init(HardwareMap hardwaremap) {
         lsM = hardwaremap.get(DcMotorEx.class, "lsM");
         lsM.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
