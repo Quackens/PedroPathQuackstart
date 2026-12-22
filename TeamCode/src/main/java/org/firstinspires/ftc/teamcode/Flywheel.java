@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 public class Flywheel {
@@ -12,6 +13,7 @@ public class Flywheel {
     public void init(HardwareMap hardwaremap) {
         lsM = hardwaremap.get(DcMotorEx.class, "lsM");
         lsM.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        lsM.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     public void setTurretPower(double power) {

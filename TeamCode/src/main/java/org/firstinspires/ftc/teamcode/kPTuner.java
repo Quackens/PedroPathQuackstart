@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 public class kPTuner extends OpMode {
     Flywheel flywheel = new Flywheel();
     public static double kV = 0.0005;
-    public double kS = 0.15;
-    public double kP = 0.0018;
+    public double kS = 0.067;
+    public double kP = 0.0007;
     public double goalRPM = 2600;
 
     double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
