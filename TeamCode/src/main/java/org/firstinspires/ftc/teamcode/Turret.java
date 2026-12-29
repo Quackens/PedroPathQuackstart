@@ -16,17 +16,13 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 public class Turret {
-// Carter Was Here
-// Kellen Was Here
-// GeekInGreen Was Here
     public double heading = 0.0;
     public boolean enabled = false;
     public boolean changed = false;
 //    public DcMotorEx hsM;
-    public DcMotorEx lsM;
+    public Flywheel flywheel;
     public double yaw = 0.0;
     public double servoPos = 0.5;
-    public double velocity = 265.0;
     public double targetHeading = 0.0;
     public double error = 0.0;
 
@@ -60,33 +56,24 @@ public class Turret {
 
     private final double PollenClose = 0.3 ;
     DcMotorControllerEx kickerController;
-    DcMotorControllerEx lsMController;
 
     public Turret(HardwareMap hardwareMap) {
-//        hsM = hardwareMap.get(DcMotorEx.class, "hsM");
-        lsM = hardwareMap.get(DcMotorEx.class, "lsM");
         headingServo = hardwareMap.get(Servo.class, "turretR");
         slideServo = hardwareMap.get(CRServo.class, "slide");
         kicker = hardwareMap.get(DcMotorEx.class, "kickM");
         intake = hardwareMap.get(DcMotorEx.class, "iM");
-
-//        hsM.setDirection(DcMotorSimple.Direction.REVERSE);
-//
-//        hsMController = (DcMotorControllerEx)hsM.getController();
-        lsMController = (DcMotorControllerEx)lsM.getController();
         kickerController = (DcMotorControllerEx)kicker.getController();
 
         //slideServo.setPosition(0.5);
         slidePause = (PollenClose);
 
-        lsM.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         headingServo.setPosition(0.5);
         servoPos = 0.5;
     }
 
     public void setVelocity(double v) {
         changed = true;
-        velocity = v;
+        flywheel.goalRPM = v;
         velocitySetAt = System.currentTimeMillis();
     }
 
@@ -103,13 +90,13 @@ public class Turret {
     public void setPollen(){
         slidePause = PollenPose;
         enabled = true;
-        velocity = pollenV;
+        flywheel.goalRPM = pollenV;
     }
 
     public void setNectar(){
         slidePause = NectarPose;
         enabled = true;
-        velocity = nectarV;
+        flywheel.goalRPM = nectarV;
     }
 
     public void enableKick(){
@@ -126,25 +113,11 @@ public class Turret {
 
     public void setClose(){
         slidePause = (PollenClose);
-        velocity = 50;
+        flywheel.goalRPM = 50;
     }
 
     public void update() {
-        if (enabled) {
-//            hsM.setVelocity(velocity / 3.0, AngleUnit.DEGREES);
-            lsM.setVelocity(velocity, AngleUnit.DEGREES);
-            if ((lsM.getVelocity() / 28.0) * 60.0 > 2800) {
-                velocity -= 0.5;
-            } else if ((lsM.getVelocity() / 28.0) * 60.0 < 2500) {
-                velocity += 0.5;
-            } else {
-                velocity += 0.0;
-            }
-        }
-        else {
-//            hsM.setVelocity(0, AngleUnit.DEGREES);
-            lsM.setVelocity(0, AngleUnit.DEGREES);
-        }
+        flywheel.setTurretRPM(driveVariables.goalRPM);
         /*
         yaw = turretImu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) + 90.0;
         error = targetHeading - yaw;
@@ -178,28 +151,10 @@ public class Turret {
     }
 
     public void debug(Telemetry telemetry) {
-
-        //telemetry.addData("Error:", error);
         telemetry.addData("Target Heading:", targetHeading);
         telemetry.addData("Servo Pos", servoPos);
-        //telemetry.addData("Yaw:", yaw);
-//        telemetry.addData("hsm power", hsM.getPower());
-        // telemetry.addData("hsm pct", hsMController.getMotorPower(0) * 100.0);
-        // telemetry.addData("hsm mA", hsMController.getMotorCurrent(0, CurrentUnit.MILLIAMPS));
-        //telemetry.addData("hsm mode", hsMController.getMotorMode(0));
-        //telemetry.addData("hsm mode", lsMController.getMotorZeroPowerBehavior(0));
-
-        telemetry.addData("Turret Motor pct", lsMController.getMotorPower(1) * 100.0);
-        telemetry.addData("Turret Motor mA", lsMController.getMotorCurrent(0, CurrentUnit.MILLIAMPS));
         telemetry.addData("Kicker mA", kickerController.getMotorCurrent(0, CurrentUnit.MILLIAMPS));
-        //telemetry.addData("lsm mode", lsMController.getMotorMode(1));
-        //telemetry.addData("lsm mode", lsMController.getMotorZeroPowerBehavior(1));
-
-//        telemetry.addData("hsM RPM", (hsM.getVelocity() / 28.0) * 60.0);
-        telemetry.addData("Turret Motor RPM", (lsM.getVelocity() / 28.0) * 60.0);
-        telemetry.addData("Turret Motor velocity", velocity);
-
-
-
+        telemetry.addData("Turret Motor Goal RPM", flywheel.goalRPM);
+        telemetry.addData("Turret Motor RPM", flywheel.getRPM());
     }
 }
