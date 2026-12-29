@@ -188,11 +188,11 @@ public class Drive extends OpMode {
         }
 
         if (gamepad2.dpadUpWasPressed()) {
-            turret.velocity += 5.0;
+            goalRPM += 5.0;
             //turret.setVelocity(velocity);
         }
         else if (gamepad2.dpadDownWasPressed()) {
-            turret.velocity -= 5.0;
+            goalRPM -= 5.0;
             //turret.setVelocity(velocity);
         }
 
@@ -261,7 +261,7 @@ public class Drive extends OpMode {
         joinedTelemetry.addData("y", "%.3f", follower.localizer.pose().y());
         joinedTelemetry.addData("Heading", "%.3f", Math.toDegrees(follower.localizer.pose().heading()));
         joinedTelemetry.addData("Drive Mode", driveMode);
-        joinedTelemetry.addData("Velocity", turret.velocity);
+        joinedTelemetry.addData("Turret RPM", flywheel.getRPM());
         joinedTelemetry.addData("Distance To Hive", distanceToHive);
         turret.update();
         turret.debug(telemetry);
