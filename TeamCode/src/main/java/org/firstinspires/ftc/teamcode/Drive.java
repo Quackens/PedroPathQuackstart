@@ -61,8 +61,10 @@ public class Drive extends OpMode {
     private CustomIMU imu;
     private Follower follower;
     public double distanceToHive;
+    public double goalRPM = 3200;
     private final PoseFactory p = PoseFactory.degrees();
     public Turret turret;
+    public Flywheel flywheel;
     private DcMotorEx intakeMotor;
     private double intakePower = 1.0;
     private DcMotorControllerEx intakeCtl;

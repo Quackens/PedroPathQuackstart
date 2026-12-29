@@ -6,10 +6,10 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 @TeleOp
 public class kPTuner extends OpMode {
     Flywheel flywheel = new Flywheel();
-    public static double kV = 0.0005;
+    public static double kV = 0.000175;
     public double kS = 0.067;
-    public double kP = 0.0007;
-    public double goalRPM = 2600;
+    public double kP = 0.001;
+    public double goalRPM = 3200;
 
     double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     int incrementIndex = 2;
@@ -27,11 +27,18 @@ public class kPTuner extends OpMode {
             incrementIndex--;
         }
 
+        if (gamepad2.dpadUpWasPressed()) {
+            goalRPM += 100;
+        }
+        else if (gamepad2.dpadDownWasPressed()) {
+            goalRPM -= 100;
+        }
+
         if (gamepad1.a) {
-            goalRPM = 2600;
+            goalRPM = 3100;
         }
         else if (gamepad1.b) {
-            goalRPM = 1300;
+            goalRPM = 1500;
         }
 
         double currentStep = increments[incrementIndex];
@@ -46,6 +53,7 @@ public class kPTuner extends OpMode {
         telemetry.addData("Step", "%.6f", currentStep);
         telemetry.addData("kP", "%.6f", kP);
         telemetry.addData("error", error);
+        telemetry.addData("Goal RPM", goalRPM);
         telemetry.addData("RPM", flywheel.getRPM());
     }
 }

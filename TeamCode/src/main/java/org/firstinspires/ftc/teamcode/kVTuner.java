@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 @TeleOp
 public class kVTuner extends OpMode {
     Flywheel flywheel = new Flywheel();
-    public static double kV = 0.00019;
+    public static double kV = 0.000175;
     public double kS = 0.067;
     public double goalRPM = 1500;
 
@@ -31,6 +31,9 @@ public class kVTuner extends OpMode {
         }
         else if (gamepad1.b) {
             goalRPM = 800;
+        }
+        else if (gamepad1.y) {
+            goalRPM = 3200;
         }
 
         double currentStep = increments[incrementIndex];
